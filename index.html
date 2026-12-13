@@ -120,8 +120,13 @@
   function chamar(acao, dados) {
     var corpo = Object.assign({ acao: acao, pin: PIN }, dados || {});
     return fetch(API, { method: 'POST', body: JSON.stringify(corpo) })
-      .then(function (r) { return r.json(); })
-      .catch(function () { throw new Error('Não consegui falar com o servidor. Verifique a internet e tente de novo.'); })
+      .catch(function () { throw new Error('Não consegui falar com o servidor (o motor no Apps Script não respondeu ou bloqueou o acesso).'); })
+      .then(function (r) {
+        return r.text().then(function (t) {
+          try { return JSON.parse(t); }
+          catch (e) { throw new Error('O servidor respondeu, mas não com os dados do Direx. Confira se a implantação usa o código novo e se o acesso está como "Qualquer pessoa".'); }
+        });
+      })
       .then(function (j) { if (!j.ok) throw new Error(j.error || 'Erro no servidor.'); return j.data; });
   }
 
