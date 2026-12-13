@@ -10,8 +10,8 @@ const CFG = {
     { id: '1DYcxUTdPl4KJ-NcLC1kPe5nXJmMBIB11', nome: 'Leis, decretos, contratos e termos aditivos' },
     { id: '1QWmg87DniuXNW2uPvzvfxe519KpZ0_42', nome: 'Pareceres CTAI (PDF)' }
   ],
-  MODELO: 'gemini-2.5-flash',          // responde as perguntas
-  MODELO_LEITURA: 'gemini-2.5-flash',  // lê os PDFs grandes
+  MODELO: 'gemini-3.5-flash-lite',          // responde as perguntas
+  MODELO_LEITURA: 'gemini-3.5-flash-lite',  // lê os PDFs grandes
   PAGINAS_POR_LEITURA: 10,             // páginas lidas por vez nos PDFs grandes
   TAM_TRECHO: 2500,                    // tamanho de cada pedaço de texto guardado no índice
   MAX_TRECHOS: 25,                     // quantos pedaços vão para a IA em cada pergunta
@@ -309,7 +309,7 @@ function geminiArquivo_(fileUri, instrucao, maxTokens) {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
     payload: JSON.stringify({
       contents: [{ role: 'user', parts: [{ file_data: { mime_type: 'application/pdf', file_uri: fileUri } }, { text: instrucao }] }],
-      generationConfig: { temperature: 0, maxOutputTokens: maxTokens, thinkingConfig: { thinkingBudget: 0 } }
+      generationConfig: { temperature: 0, maxOutputTokens: maxTokens }
     })
   });
   const j = JSON.parse(r.getContentText());
