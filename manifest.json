@@ -1,0 +1,9 @@
+{
+  "name": "Direx · Consulta da Diretoria",
+  "short_name": "Direx",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f5f7fa",
+  "theme_color": "#1f4e79",
+  "icons": [{ "src": "icone.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

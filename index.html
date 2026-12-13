@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direx · Consulta da Diretoria</title>
+<meta name="theme-color" content="#1f4e79">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icone.svg">
+<style>
+  :root { --az:#1f4e79; --az2:#e8f0f8; --cinza:#667085; --borda:#d0d5dd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif; background:#f5f7fa; color:#1a1a1a; }
+  header { background:var(--az); color:#fff; padding:16px 18px; }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:4px 0 0; font-size:12px; opacity:.85; }
+  main { max-width:720px; margin:0 auto; padding:16px; }
+  .card { background:#fff; border:1px solid var(--borda); border-radius:12px; padding:14px; margin-bottom:14px; }
+  textarea, input { width:100%; font-size:16px; padding:12px; border:1px solid var(--borda); border-radius:10px; font-family:inherit; }
+  textarea { min-height:96px; resize:vertical; }
+  button, .btn { display:inline-block; text-align:center; text-decoration:none; border:0; border-radius:10px; padding:12px 14px;
+    font-size:15px; font-weight:600; cursor:pointer; background:var(--az); color:#fff; }
+  button.sec, .btn.sec { background:var(--az2); color:var(--az); }
+  button:disabled { opacity:.5; }
+  .linha { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; }
+  .linha > * { flex:1 1 auto; }
+  .q { font-size:13px; color:var(--cinza); margin-bottom:8px; }
+  .resp p { margin:0 0 10px; line-height:1.5; }
+  .resp ul { margin:0 0 10px 18px; padding:0; }
+  .resp li { margin-bottom:6px; line-height:1.45; }
+  .ref { color:var(--az); font-weight:700; font-size:12px; }
+  h2 { font-size:14px; margin:0 0 8px; color:var(--az); }
+  .fonte { font-size:13px; padding:8px 0; border-top:1px solid #eee; }
+  .fonte a { color:var(--az); font-weight:600; text-decoration:none; }
+  .fonte small { display:block; color:var(--cinza); margin-top:2px; }
+  .msg { font-size:14px; color:var(--cinza); }
+  .erro { color:#b42318; font-size:14px; }
+  .carregando { display:flex; gap:10px; align-items:center; color:var(--cinza); font-size:14px; }
+  .giro { width:18px; height:18px; border:3px solid var(--az2); border-top-color:var(--az); border-radius:50%; animation:g 1s linear infinite; }
+  @keyframes g { to { transform:rotate(360deg); } }
+  .exemplos button { width:100%; text-align:left; font-weight:400; margin-top:6px; font-size:14px; }
+  footer { text-align:center; font-size:11px; color:var(--cinza); padding:10px 0 24px; }
+  .oculto { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Direx</h1>
+  <p>Consulta da Diretoria · DGMCG/SES-PE</p>
+</header>
+
+<main>
+  <!-- ACESSO -->
+  <div id="telaPin" class="card oculto">
+    <h2>Código de acesso</h2>
+    <input id="pin" type="password" inputmode="numeric" placeholder="Digite o código">
+    <div class="linha"><button onclick="entrar()">Entrar</button></div>
+    <div id="erroPin" class="erro"></div>
+  </div>
+
+  <!-- PERGUNTA -->
+  <div id="telaPergunta" class="oculto">
+    <div class="card">
+      <h2>O que a senhora quer saber?</h2>
+      <textarea id="pergunta" placeholder="Ex.: O que foi aprovado de investimento no Hospital Mestre Vitalino?"></textarea>
+      <div class="linha"><button id="btnPerguntar" onclick="perguntar()">Perguntar</button></div>
+      <div class="exemplos" id="exemplos">
+        <button class="sec" onclick="usar(this)">Quais termos aditivos o contrato do Hospital Miguel Arraes teve?</button>
+        <button class="sec" onclick="usar(this)">O que os pareceres da CTAI dizem sobre ampliação de leitos?</button>
+        <button class="sec" onclick="usar(this)">Qual a regra de repasse no contrato da UPAE Grande Recife?</button>
+      </div>
+    </div>
+
+    <div id="carregando" class="card oculto">
+      <div class="carregando"><div class="giro"></div><span>Lendo os documentos e montando a resposta…</span></div>
+    </div>
+
+    <div id="erro" class="card erro oculto"></div>
+
+    <div id="resultado" class="oculto">
+      <div class="card">
+        <div class="q" id="rPergunta"></div>
+        <div class="resp" id="rResposta"></div>
+      </div>
+      <div class="card" id="cFontes">
+        <h2>Documentos consultados</h2>
+        <div id="rFontes"></div>
+      </div>
+      <div class="card">
+        <div class="linha">
+          <button id="btnPdf" onclick="pdf()">Gerar PDF e enviar</button>
+        </div>
+        <div id="envio" class="linha oculto">
+          <button id="btnCompartilhar" class="oculto" onclick="compartilhar()">Compartilhar PDF</button>
+          <a id="lkAbrir" class="btn sec" target="_blank">Abrir PDF</a>
+          <a id="lkZap" class="btn sec" target="_blank">WhatsApp</a>
+          <a id="lkMail" class="btn sec" target="_blank">E-mail</a>
+        </div>
+        <div id="msgPdf" class="msg"></div>
+        <div class="linha"><button class="sec" onclick="nova()">Nova pergunta</button></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Respostas montadas por IA a partir dos documentos do Drive. Confira nas fontes.<br>Desenvolvido por Cleuton Vieira</footer>
+</main>
+
+<script>
+  // Endereço do motor (Apps Script > Implantar > App da Web > URL terminada em /exec)
+  var API = 'COLE_AQUI_A_URL_DO_APPS_SCRIPT';
+
+  var PIN = '', ultimo = null, arquivoPdf = null;
+
+  function $(id) { return document.getElementById(id); }
+  function mostrar(id, sim) { $(id).classList.toggle('oculto', !sim); }
+  function esc(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  // chama o motor no Apps Script (texto simples, sem pré-verificação de CORS)
+  function chamar(acao, dados) {
+    var corpo = Object.assign({ acao: acao, pin: PIN }, dados || {});
+    return fetch(API, { method: 'POST', body: JSON.stringify(corpo) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { throw new Error('Não consegui falar com o servidor. Verifique a internet e tente de novo.'); })
+      .then(function (j) { if (!j.ok) throw new Error(j.error || 'Erro no servidor.'); return j.data; });
+  }
+
+  function iniciar() {
+    try { PIN = localStorage.getItem('direx_pin') || ''; } catch (e) {}
+    if (PIN) {
+      chamar('entrar').then(function(){ mostrar('telaPergunta', true); })
+        .catch(function(){ PIN=''; mostrar('telaPin', true); });
+    } else mostrar('telaPin', true);
+  }
+
+  function entrar() {
+    var p = $('pin').value.trim();
+    $('erroPin').textContent = '';
+    PIN = p;
+    chamar('entrar').then(function(){
+      try { localStorage.setItem('direx_pin', p); } catch (e) {}
+      mostrar('telaPin', false); mostrar('telaPergunta', true);
+    }).catch(function(e){ PIN = ''; $('erroPin').textContent = e.message; });
+  }
+
+  function usar(b) { $('pergunta').value = b.textContent; $('pergunta').focus(); }
+
+  function perguntar() {
+    var q = $('pergunta').value.trim();
+    if (!q) return;
+    mostrar('erro', false); mostrar('resultado', false); mostrar('carregando', true); mostrar('exemplos', false);
+    $('btnPerguntar').disabled = true;
+    chamar('perguntar', { pergunta: q }).then(function(r){
+      ultimo = r; arquivoPdf = null;
+      $('btnPerguntar').disabled = false; mostrar('carregando', false);
+      $('rPergunta').textContent = 'Pergunta: ' + r.pergunta;
+      $('rResposta').innerHTML = formatar(r.resposta);
+      $('rFontes').innerHTML = (r.fontes || []).map(function(f){
+        return '<div class="fonte"><span class="ref">[' + f.n + ']</span> <a href="' + esc(f.link) + '" target="_blank" rel="noopener">' + esc(f.nome) +
+          '</a><small>' + esc(f.pasta) + ' · ' + esc(f.parte) + '</small></div>';
+      }).join('');
+      mostrar('cFontes', (r.fontes || []).length > 0);
+      mostrar('envio', false); $('msgPdf').textContent = ''; $('btnPdf').disabled = false;
+      mostrar('resultado', true);
+      $('resultado').scrollIntoView({ behavior:'smooth' });
+    }).catch(function(e){
+      $('btnPerguntar').disabled = false; mostrar('carregando', false);
+      $('erro').textContent = e.message; mostrar('erro', true);
+    });
+  }
+
+  function formatar(t) {
+    var h = '', lista = false;
+    esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[(\d+)\]/g,'<span class="ref">[$1]</span>')
+      .split(/\n/).forEach(function(l){
+        if (/^\s*[-•]\s+/.test(l)) { if (!lista) { h += '<ul>'; lista = true; } h += '<li>' + l.replace(/^\s*[-•]\s+/,'') + '</li>'; }
+        else { if (lista) { h += '</ul>'; lista = false; } if (l.trim()) h += '<p>' + l + '</p>'; }
+      });
+    if (lista) h += '</ul>';
+    return h;
+  }
+
+  function pdf() {
+    if (!ultimo) return;
+    $('btnPdf').disabled = true; $('msgPdf').textContent = 'Gerando o PDF…';
+    chamar('gerarPdf', { dados: ultimo }).then(function(r){
+      $('btnPdf').disabled = false; $('msgPdf').textContent = 'PDF pronto. Escolha por onde enviar.';
+      var texto = 'Direx — ' + ultimo.pergunta + '\n' + r.url;
+      $('lkAbrir').href = r.url;
+      $('lkZap').href = 'https://wa.me/?text=' + encodeURIComponent(texto);
+      $('lkMail').href = 'mailto:?subject=' + encodeURIComponent('Direx — Consulta da Diretoria') + '&body=' + encodeURIComponent(texto);
+      try {
+        var bytes = atob(r.base64), arr = new Uint8Array(bytes.length);
+        for (var i = 0; i < bytes.length; i++) arr[i] = bytes.charCodeAt(i);
+        arquivoPdf = new File([arr], r.nome, { type:'application/pdf' });
+      } catch (e) { arquivoPdf = null; }
+      mostrar('btnCompartilhar', !!(arquivoPdf && navigator.canShare && navigator.canShare({ files:[arquivoPdf] })));
+      mostrar('envio', true);
+    }).catch(function(e){
+      $('btnPdf').disabled = false; $('msgPdf').textContent = e.message;
+    });
+  }
+
+  // abre o "compartilhar" do celular com o PDF anexado (precisa ser num toque da pessoa)
+  function compartilhar() {
+    if (!arquivoPdf) return;
+    navigator.share({ files:[arquivoPdf], title:'Direx' }).catch(function(){});
+  }
+
+  function nova() {
+    mostrar('resultado', false); mostrar('exemplos', true);
+    $('pergunta').value = ''; $('pergunta').focus();
+    window.scrollTo(0, 0);
+  }
+
+  iniciar();
+</script>
+</body>
+</html>
